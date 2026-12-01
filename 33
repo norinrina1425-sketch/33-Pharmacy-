@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cabinet NORIN RINA — Store & Purchase System</title>
+  <!-- Tailwind CSS for clean, responsive mobile-first styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Hide scrollbars cleanly while keeping scrollability */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="pb-28 select-none">
+
+  <!-- Top Sticky Clinic Header -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-md">
+    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 font-extrabold text-lg">
+          ✚
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight leading-tight">Cabinet NORIN RINA</h1>
+          <p class="text-[11px] text-slate-300 font-medium">Medical Supply & Purchase System</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-[11px] font-bold text-emerald-300">LIVE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-700 transition-all">
+    Notification message
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="max-w-lg mx-auto px-3.5 pt-4">
+
+    <!-- ==========================================
+         TAB 1: STOREFRONT & PURCHASE CART
+         ========================================== -->
+    <section id="tab-store" class="tab-panel space-y-4">
+      
+      <!-- Search & Quick Filter Bar -->
+      <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-2">
+        <svg class="w-4 h-4 text-slate-400 shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input 
+          type="text" 
+          id="storeSearch" 
+          oninput="renderStorefront()" 
+          placeholder="Search medical supplies, wellness..." 
+          class="w-full text-sm bg-transparent focus:outline-none text-slate-800 placeholder-slate-400"
+        />
+      </div>
+
+      <!-- Product Catalog List -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <h2 class="text-sm font-bold text-slate-800">Available Supplies</h2>
+          <span id="storeItemCount" class="text-xs font-semibold text-slate-500">5 items</span>
+        </div>
+        <div id="storeProductList" class="divide-y divide-slate-100">
+          <!-- Rendered dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Purchase Order Checkout Card (Shown when cart has items) -->
+      <div id="checkoutSection" class="hidden bg-white rounded-2xl shadow-md border-2 border-teal-600/30 p-4 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🧾</span>
+            <h2 class="text-base font-extrabold text-slate-900">Purchase Order Checkout</h2>
+          </div>
+          <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:underline px-2 py-1">Clear</button>
+        </div>
+
+        <!-- Cart Line Items -->
+        <div id="cartSummaryLines" class="space-y-2 text-sm bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Delivery Method Selection -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Delivery Method</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="deliv-grab" onclick="setDelivery('GrabExpress Delivery')" class="deliv-btn py-2.5 px-3 rounded-xl border-2 border-teal-600 bg-teal-50 text-teal-900 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              🛵 GrabExpress
+            </button>
+            <button type="button" id="deliv-pickup" onclick="setDelivery('Clinic Pick-Up')" class="deliv-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              🏥 Clinic Pick-Up
+            </button>
+          </div>
+        </div>
+
+        <!-- Payment Method Selection -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Payment Method</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="pay-aba" onclick="setPayment('ABA PAY / KHQR')" class="pay-btn py-2.5 px-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              🏦 ABA PAY / KHQR
+            </button>
+            <button type="button" id="pay-cod" onclick="setPayment('Cash on Delivery')" class="pay-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              💵 Cash on Delivery
+            </button>
+          </div>
+        </div>
+
+        <!-- Customer Details Form -->
+        <div class="space-y-3 pt-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Full Name *</label>
+              <input type="text" id="custName" placeholder="e.g. Sokha Chan" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number *</label>
+              <input type="tel" id="custPhone" placeholder="e.g. 012 345 678" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-teal-600" />
+            </div>
+          </div>
+
+          <div id="addressContainer">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Delivery Address (Phnom Penh) *</label>
+            <input type="text" id="custAddress" placeholder="House/Street, Sangkat, Khan..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-teal-600" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Order Note (Optional)</label>
+            <input type="text" id="custNote" placeholder="e.g. Call upon arrival at gate" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-teal-600" />
+          </div>
+        </div>
+
+        <!-- Total & Confirm Purchase CTA -->
+        <div class="pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-slate-600">Total Payable</span>
+            <span class="text-xl font-extrabold text-slate-900">$<span id="checkoutTotalDisplay">0.00</span></span>
+          </div>
+          <button onclick="processPurchaseOrder()" class="w-full py-3.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-teal-600/25 transition flex items-center justify-center gap-2">
+            <span>Confirm Purchase Order</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 2: INVENTORY & ADD PRODUCT
+         ========================================== -->
+    <section id="tab-inventory" class="tab-panel hidden space-y-4">
+      
+      <!-- Add New Product Form -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+            <span>➕</span> Add New Product to Stock
+          </h2>
+          <span id="liveUnitProfitBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Unit Profit: +$0.00
+          </span>
+        </div>
+
+        <form id="addProductForm" class="space-y-3">
+          <div class="grid grid-cols-4 gap-2.5">
+            <div class="col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Product Name *</label>
+              <input type="text" id="newProdName" placeholder="e.g. Digital Thermometer" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+            </div>
+            <div class="col-span-1">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Icon</label>
+              <input type="text" id="newProdEmoji" value="🩺" maxlength="4" class="w-full px-2 py-2.5 rounded-xl border border-slate-300 text-sm text-center focus:outline-none focus:border-blue-600" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Qty *</label>
+              <input type="number" id="newProdStock" min="0" placeholder="30" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Unit Cost ($) *</label>
+              <input type="number" id="newProdCost" step="0.01" min="0" oninput="updateLiveProfitPreview()" placeholder="1.50" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Sell Price ($) *</label>
+              <input type="number" id="newProdPrice" step="0.01" min="0" oninput="updateLiveProfitPreview()" placeholder="3.50" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition">
+            Save Product to Inventory
+          </button>
+        </form>
+      </div>
+
+      <!-- Current Stock & Margin Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <h2 class="text-sm font-extrabold text-slate-800">📦 Inventory & Unit Margins</h2>
+          <span id="totalStockUnits" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">0 units</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500 bg-slate-50/50">
+                <th class="py-2.5 px-3">Product</th>
+                <th class="py-2.5 px-2 text-center">Stock</th>
+                <th class="py-2.5 px-2 text-right">Cost</th>
+                <th class="py-2.5 px-2 text-right">Price</th>
+                <th class="py-2.5 px-2 text-right">Profit</th>
+                <th class="py-2.5 px-2 text-center">Del</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-xs">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 3: PURCHASE ORDERS & DAILY PROFIT LEDGER
+         ========================================== -->
+    <section id="tab-ledger" class="tab-panel hidden space-y-4">
+      
+      <!-- Daily Profit KPI Dashboard -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">📈 Daily Profit Ledger</h2>
+            <p class="text-[11px] text-slate-500">Filter revenue, product cost & net profit</p>
+          </div>
+          <input 
+            type="date" 
+            id="ledgerDateFilter" 
+            onchange="renderLedger()" 
+            class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-slate-50 focus:outline-none focus:border-teal-600"
+          />
+        </div>
+
+        <!-- 3 KPI Cards -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-blue-50/80 border border-blue-100 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-blue-700 tracking-wide">Revenue</div>
+            <div id="kpiRevenue" class="text-base sm:text-lg font-extrabold text-blue-950 mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-amber-50/80 border border-amber-100 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-700 tracking-wide">Prod. Cost</div>
+            <div id="kpiCost" class="text-base sm:text-lg font-extrabold text-amber-950 mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-emerald-700 tracking-wide">Net Profit</div>
+            <div id="kpiProfit" class="text-base sm:text-lg font-extrabold text-emerald-700 mt-0.5">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Itemized Purchase Orders Log -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <h2 class="text-sm font-extrabold text-slate-800">🧾 Purchase Order Receipts</h2>
+          <span id="orderCountBadge" class="text-xs font-bold text-slate-600">0 orders</span>
+        </div>
+        <div id="ordersLedgerList" class="divide-y divide-slate-100">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Telegram Bot Notification Webhook Settings -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+            <span>🔔</span> Telegram Alert Webhook
+          </h2>
+          <span id="tgStatusTag" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Optional</span>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Connect your <span class="font-semibold text-slate-700">@BotFather</span> token and <span class="font-semibold text-slate-700">@userinfobot</span> Chat ID to send live purchase alerts straight to Telegram.
+        </p>
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bot Token</label>
+            <input type="text" id="tgBotToken" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Doctor / Clinic Chat ID</label>
+            <input type="text" id="tgChatId" placeholder="e.g. 987654321" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-blue-600" />
+          </div>
+          <button onclick="saveTelegramSettings()" class="py-2.5 px-4 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold transition">
+            Save Alert Configuration
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Quick-Jump Cart Pill (Visible on Store Tab when items > 0) -->
+  <div id="floatingCartPill" onclick="scrollToCheckout()" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 hidden w-[92%] max-w-md bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center justify-between cursor-pointer active:scale-[0.99] transition">
+    <div class="flex items-center gap-2.5">
+      <span class="bg-teal-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg" id="pillItemCount">0</span>
+      <span class="text-xs font-bold">Items in Purchase Cart</span>
+    </div>
+    <div class="text-sm font-extrabold text-teal-300">
+      Checkout $<span id="pillTotalAmount">0.00</span> ↓
+    </div>
+  </div>
+
+  <!-- Receipt Modal (Displayed immediately upon Purchase Order confirmation) -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-200 animate-[fadeIn_0.2s_ease-out]">
+      <div class="bg-teal-600 text-white p-5 text-center">
+        <div class="w-12 h-12 rounded-full bg-white/20 mx-auto flex items-center justify-center text-2xl mb-2">✓</div>
+        <h3 class="text-lg font-extrabold">Purchase Order Confirmed</h3>
+        <p class="text-xs text-teal-100 mt-0.5" id="modalOrderId">Order #PO-1001</p>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-1.5" id="modalReceiptBody">
+          <!-- Receipt details populated via JS -->
+        </div>
+        <div id="modalTgAlertStatus" class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 font-medium text-[11px] flex items-center gap-2">
+          <span>📨</span>
+          <span>Telegram notification dispatched to clinic.</span>
+        </div>
+        <button onclick="closeReceiptModal()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+          Done & Return to Store
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Tab Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe">
+    <div class="max-w-lg mx-auto grid grid-cols-3">
+      <button onclick="switchTab('store', this)" class="nav-tab active py-2.5 flex flex-col items-center justify-center gap-0.5 text-teal-700 font-bold">
+        <span class="text-lg leading-none">🛍️</span>
+        <span class="text-[11px]">Store & Cart</span>
+      </button>
+      <button onclick="switchTab('inventory', this)" class="nav-tab py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
+        <span class="text-lg leading-none">📦</span>
+        <span class="text-[11px]">Inventory</span>
+      </button>
+      <button onclick="switchTab('ledger', this)" class="nav-tab py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
+        <span class="text-lg leading-none">📊</span>
+        <span class="text-[11px]">Orders & Profit</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // Initialize Telegram Mini App SDK safely
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    // Helper: Local YYYY-MM-DD date string
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    // Pre-loaded Cabinet NORIN RINA medical & wellness catalog
+    const initialProducts = [
+      { id: 101, emoji: "🌿", name: "Herbal Nasal Inhaler", stock: 45, cost: 0.80, price: 2.00 },
+      { id: 102, emoji: "🩹", name: "Adhesive Bandages (Box)", stock: 32, cost: 1.00, price: 2.50 },
+      { id: 103, emoji: "🏥", name: "Sterile Gauze Pads (10pcs)", stock: 28, cost: 1.20, price: 3.00 },
+      { id: 104, emoji: "🧴", name: "Alcohol Prep Pads (100pcs)", stock: 40, cost: 1.50, price: 3.50 },
+      { id: 105, emoji: "🥥", name: "Pure Virgin Coconut Oil (100ml)", stock: 22, cost: 2.50, price: 5.50 }
+    ];
+
+    // Sample initial purchase order so Daily Profit Ledger has immediate preview data
+    const initialOrders = [
+      {
+        orderId: "PO-8412",
+        date: getTodayISO(),
+        time: "09:45 AM",
+        customer: "Dara Meas",
+        phone: "012 889 432",
+        delivery: "GrabExpress Delivery",
+        address: "St. 271, Toul Kork, Phnom Penh",
+        payment: "ABA PAY / KHQR",
+        note: "Leave with security",
+        items: [
+          { name: "Herbal Nasal Inhaler", qty: 2, cost: 0.80, price: 2.00 },
+          { name: "Pure Virgin Coconut Oil (100ml)", qty: 1, cost: 2.50, price: 5.50 }
+        ],
+        revenue: 9.50,
+        cost: 4.10,
+        profit: 5.40
+      }
+    ];
+
+    // App State
+    let products = JSON.parse(localStorage.getItem("norin_products_v2")) || initialProducts;
+    let orders = JSON.parse(localStorage.getItem("norin_orders_v2")) || initialOrders;
+    let cart = {};
+    let selectedDelivery = "GrabExpress Delivery";
+    let selectedPayment = "ABA PAY / KHQR";
+
+    // Save state to localStorage
+    function persistState() {
+      localStorage.setItem("norin_products_v2", JSON.stringify(products));
+      localStorage.setItem("norin_orders_v2", JSON.stringify(orders));
+    }
+
+    // Toast feedback helper
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2800);
+    }
+
+    // Tab Navigation
+    function switchTab(tabKey, btnEl) {
+      document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.add("hidden"));
+      document.getElementById("tab-" + tabKey).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.remove("text-teal-700", "font-bold");
+        btn.classList.add("text-slate-500", "font-semibold");
+      });
+      btnEl.classList.remove("text-slate-500", "font-semibold");
+      btnEl.classList.add("text-teal-700", "font-bold");
+
+      updateFloatingCartPill();
+      renderAll();
+    }
+
+    // ==========================================
+    // TAB 1: STOREFRONT & CART LOGIC
+    // ==========================================
+    function renderStorefront() {
+      const query = (document.getElementById("storeSearch")?.value || "").toLowerCase().trim();
+      const filtered = products.filter(p => p.name.toLowerCase().includes(query));
+      document.getElementById("storeItemCount").textContent = `${filtered.length} item${filtered.length === 1 ? '' : 's'}`;
+
+      const listEl = document.getElementById("storeProductList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No matching supplies found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(p => {
+        const inCart = cart[p.id] || 0;
+        const isOut = p.stock <= 0;
+        const isLow = p.stock > 0 && p.stock <= 5;
+
+        let stockBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">In Stock: ${p.stock}</span>`;
+        if (isOut) {
+          stockBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Out of Stock</span>`;
+        } else if (isLow) {
+          stockBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Low Stock: ${p.stock}</span>`;
+        }
+
+        return `
+          <div class="p-3.5 flex items-center justify-between gap-3 ${isOut ? 'opacity-60' : ''}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200/70 flex items-center justify-center text-2xl shrink-0">
+                ${p.emoji || "💊"}
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-slate-900 truncate">${p.name}</h3>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-sm font-extrabold text-teal-700">$${p.price.toFixed(2)}</span>
+                  ${stockBadge}
+                </div>
+              </div>
+            </div>
+
+            <div class="shrink-0">
+              ${isOut ? '' : `
+                <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                  <button onclick="adjustCart(${p.id}, -1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 font-extrabold text-sm shadow-2xs active:scale-95 flex items-center justify-center">−</button>
+                  <span class="w-5 text-center text-xs font-extrabold text-slate-900">${inCart}</span>
+                  <button onclick="adjustCart(${p.id}, 1)" class="w-7 h-7 rounded-lg bg-teal-600 text-white font-extrabold text-sm shadow-2xs active:scale-95 flex items-center justify-center">+</button>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderCartCheckout();
+    }
+
+    function adjustCart(productId, delta) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+
+      const currentQty = cart[productId] || 0;
+      const nextQty = currentQty + delta;
+
+      if (nextQty <= 0) {
+        delete cart[productId];
+      } else if (nextQty > product.stock) {
+        showToast(`⚠️ Maximum ${product.stock} available in stock`);
+        return;
+      } else {
+        cart[productId] = nextQty;
+      }
+
+      renderStorefront();
+      updateFloatingCartPill();
+    }
+
+    function clearCart() {
+      cart = {};
+      renderStorefront();
+      updateFloatingCartPill();
+      showToast("Cart cleared");
+    }
+
+    function setDelivery(method) {
+      selectedDelivery = method;
+      const grabBtn = document.getElementById("deliv-grab");
+      const pickupBtn = document.getElementById("deliv-pickup");
+      const addrBox = document.getElementById("addressContainer");
+
+      if (method === "GrabExpress Delivery") {
+        grabBtn.className = "deliv-btn py-2.5 px-3 rounded-xl border-2 border-teal-600 bg-teal-50 text-teal-900 text-xs font-bold flex items-center justify-center gap-1.5 transition";
+        pickupBtn.className = "deliv-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition";
+        addrBox.classList.remove("hidden");
+      } else {
+        pickupBtn.className = "deliv-btn py-2.5 px-3 rounded-xl border-2 border-teal-600 bg-teal-50 text-teal-900 text-xs font-bold flex items-center justify-center gap-1.5 transition";
+        grabBtn.className = "deliv-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition";
+        addrBox.classList.add("hidden");
+      }
+    }
+
+    function setPayment(method) {
+      selectedPayment = method;
+      const abaBtn = document.getElementById("pay-aba");
+      const codBtn = document.getElementById("pay-cod");
+
+      if (method === "ABA PAY / KHQR") {
+        abaBtn.className = "pay-btn py-2.5 px-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 text-xs font-bold flex items-center justify-center gap-1.5 transition";
+        codBtn.className = "pay-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition";
+      } else {
+        codBtn.className = "pay-btn py-2.5 px-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 text-xs font-bold flex items-center justify-center gap-1.5 transition";
+        abaBtn.className = "pay-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition";
+      }
+    }
+
+    function renderCartCheckout() {
+      const checkoutEl = document.getElementById("checkoutSection");
+      const linesEl = document.getElementById("cartSummaryLines");
+      let totalAmt = 0;
+      let linesHtml = "";
+
+      Object.entries(cart).forEach(([idStr, qty]) => {
+        const p = products.find(item => item.id === Number(idStr));
+        if (p && qty > 0) {
+          const lineSub = p.price * qty;
+          totalAmt += lineSub;
+          linesHtml += `
+            <div class="flex items-center justify-between">
+              <span class="text-slate-700 font-medium">${p.emoji} ${p.name} <strong class="text-slate-900">×${qty}</strong></span>
+              <span class="font-bold text-slate-900">$${lineSub.toFixed(2)}</span>
+            </div>
+          `;
+        }
+      });
+
+      if (totalAmt > 0) {
+        checkoutEl.classList.remove("hidden");
+        linesEl.innerHTML = linesHtml;
+        document.getElementById("checkoutTotalDisplay").textContent = totalAmt.toFixed(2);
+      } else {
+        checkoutEl.classList.add("hidden");
+      }
+    }
+
+    function updateFloatingCartPill() {
+      const pill = document.getElementById("floatingCartPill");
+      const isStoreActive = !document.getElementById("tab-store").classList.contains("hidden");
+      let count = 0;
+      let total = 0;
+
+      Object.entries(cart).forEach(([idStr, qty]) => {
+        const p = products.find(item => item.id === Number(idStr));
+        if (p && qty > 0) {
+          count += qty;
+          total += p.price * qty;
+        }
+      });
+
+      if (isStoreActive && count > 0) {
+        pill.classList.remove("hidden");
+        document.getElementById("pillItemCount").textContent = count;
+        document.getElementById("pillTotalAmount").textContent = total.toFixed(2);
+      } else {
+        pill.classList.add("hidden");
+      }
+    }
+
+    function scrollToCheckout() {
+      document.getElementById("checkoutSection")?.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function processPurchaseOrder() {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = selectedDelivery === "Clinic Pick-Up"
+        ? "Pick-Up at Cabinet NORIN RINA"
+        : document.getElementById("custAddress").value.trim();
+      const note = document.getElementById("custNote").value.trim() || "None";
+
+      if (!name || !phone) {
+        showToast("⚠️ Please enter customer name & phone number");
+        return;
+      }
+      if (selectedDelivery === "GrabExpress Delivery" && !address) {
+        showToast("⚠️ Please enter delivery address");
+        return;
+      }
+
+      let orderItems = [];
+      let totalRev = 0;
+      let totalCost = 0;
+      let tgLines = "";
+
+      Object.entries(cart).forEach(([idStr, qty]) => {
+        const p = products.find(item => item.id === Number(idStr));
+        if (p && qty > 0) {
+          // Deduct stock
+          p.stock = Math.max(0, p.stock - qty);
+          const subRev = p.price * qty;
+          const subCost = p.cost * qty;
+          totalRev += subRev;
+          totalCost += subCost;
+
+          orderItems.push({ name: p.name, qty, cost: p.cost, price: p.price });
+          tgLines += `• ${p.name} x${qty} ($${subRev.toFixed(2)})\n`;
+        }
+      });
+
+      if (orderItems.length === 0) return;
+
+      const netProfit = totalRev - totalCost;
+      const orderCode = "PO-" + Math.floor(1000 + Math.random() * 9000);
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      const newOrder = {
+        orderId: orderCode,
+        date: getTodayISO(),
+        time: timeStr,
+        customer: name,
+        phone,
+        delivery: selectedDelivery,
+        address,
+        payment: selectedPayment,
+        note,
+        items: orderItems,
+        revenue: totalRev,
+        cost: totalCost,
+        profit: netProfit
+      };
+
+      orders.unshift(newOrder);
+      cart = {};
+      persistState();
+      renderAll();
+      updateFloatingCartPill();
+
+      // Dispatch Telegram Bot Alert if configured
+      const botToken = localStorage.getItem("norin_tg_token");
+      const chatId = localStorage.getItem("norin_tg_chat");
+      let tgSentLive = false;
+
+      if (botToken && chatId) {
+        const messageText =
+          `🛍️ <b>NEW PURCHASE ORDER (${orderCode})</b>\n` +
+          `━━━━━━━━━━━━━━━━━━\n` +
+          `${tgLines}` +
+          `━━━━━━━━━━━━━━━━━━\n` +
+          `<b>Total:</b> $${totalRev.toFixed(2)} (Profit: +$${netProfit.toFixed(2)})\n` +
+          `<b>Payment:</b> ${selectedPayment}\n` +
+          `<b>Delivery:</b> ${selectedDelivery}\n` +
+          `<b>Customer:</b> ${name} (${phone})\n` +
+          `<b>Address:</b> ${address}\n` +
+          `<b>Note:</b> ${note}`;
+
+        try {
+          const resp = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: chatId, text: messageText, parse_mode: "HTML" })
+          });
+          if (resp.ok) tgSentLive = true;
+        } catch (err) {
+          console.warn("Telegram webhook error:", err);
+        }
+      }
+
+      // Show Receipt Modal
+      openReceiptModal(newOrder, tgSentLive);
+    }
+
+    function openReceiptModal(order, tgSentLive) {
+      document.getElementById("modalOrderId").textContent = `Order #${order.orderId} • ${order.time}`;
+      const itemsSummary = order.items.map(i => `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span class="font-bold">$${(i.price * i.qty).toFixed(2)}</span></div>`).join("");
+
+      document.getElementById("modalReceiptBody").innerHTML = `
+        <div class="border-b border-slate-200 pb-2 space-y-1">${itemsSummary}</div>
+        <div class="flex justify-between font-extrabold text-slate-900 pt-1 text-sm">
+          <span>Total Paid</span>
+          <span class="text-teal-700">$${order.revenue.toFixed(2)}</span>
+        </div>
+        <div class="pt-1 text-slate-600 space-y-0.5 text-[11px]">
+          <div><strong>Customer:</strong> ${order.customer} (${order.phone})</div>
+          <div><strong>Delivery:</strong> ${order.delivery}</div>
+          <div><strong>Address:</strong> ${order.address}</div>
+          <div><strong>Payment:</strong> ${order.payment}</div>
+        </div>
+      `;
+
+      const statusBox = document.getElementById("modalTgAlertStatus");
+      if (tgSentLive) {
+        statusBox.innerHTML = `<span>✅</span><span>Live Telegram alert sent to Cabinet NORIN RINA!</span>`;
+      } else {
+        statusBox.innerHTML = `<span>📲</span><span>Receipt logged in Ledger (Configure Bot Token in Ledger tab for live push).</span>`;
+      }
+
+      document.getElementById("receiptModal").classList.remove("hidden");
+    }
+
+    function closeReceiptModal() {
+      document.getElementById("receiptModal").classList.add("hidden");
+    }
+
+    // ==========================================
+    // TAB 2: INVENTORY & ADD PRODUCT LOGIC
+    // ==========================================
+    function updateLiveProfitPreview() {
+      const cost = parseFloat(document.getElementById("newProdCost").value) || 0;
+      const price = parseFloat(document.getElementById("newProdPrice").value) || 0;
+      const profit = price - cost;
+      const badge = document.getElementById("liveUnitProfitBadge");
+      badge.textContent = `Unit Profit: ${profit >= 0 ? '+' : ''}$${profit.toFixed(2)}`;
+      badge.className = profit >= 0
+        ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+        : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
+    }
+
+    document.getElementById("addProductForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("newProdName").value.trim();
+      const emoji = document.getElementById("newProdEmoji").value.trim() || "💊";
+      const stock = parseInt(document.getElementById("newProdStock").value, 10) || 0;
+      const cost = parseFloat(document.getElementById("newProdCost").value) || 0;
+      const price = parseFloat(document.getElementById("newProdPrice").value) || 0;
+
+      products.push({
+        id: Date.now(),
+        emoji,
+        name,
+        stock,
+        cost,
+        price
+      });
+
+      persistState();
+      e.target.reset();
+      document.getElementById("newProdEmoji").value = "🩺";
+      updateLiveProfitPreview();
+      renderAll();
+      showToast("✅ Product added to inventory");
+    });
+
+    function adjustInventoryStock(id, delta) {
+      const p = products.find(item => item.id === id);
+      if (!p) return;
+      p.stock = Math.max(0, p.stock + delta);
+      persistState();
+      renderAll();
+    }
+
+    function deleteInventoryProduct(id) {
+      products = products.filter(item => item.id !== id);
+      delete cart[id];
+      persistState();
+      renderAll();
+      showToast("🗑️ Product deleted");
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById("inventoryTableBody");
+      const totalUnits = products.reduce((sum, p) => sum + p.stock, 0);
+      document.getElementById("totalStockUnits").textContent = `${totalUnits} units`;
+
+      tbody.innerHTML = products.map(p => {
+        const unitProfit = p.price - p.cost;
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2.5 px-3 font-bold text-slate-800">
+              <span class="mr-1">${p.emoji || "💊"}</span>${p.name}
+            </td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                <button onclick="adjustInventoryStock(${p.id}, -1)" class="w-5 h-5 rounded bg-white font-bold text-slate-700">−</button>
+                <span class="w-6 text-center font-extrabold ${p.stock <= 5 ? 'text-rose-600' : 'text-slate-900'}">${p.stock}</span>
+                <button onclick="adjustInventoryStock(${p.id}, 1)" class="w-5 h-5 rounded bg-white font-bold text-slate-700">+</button>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-right text-slate-500">$${p.cost.toFixed(2)}</td>
+            <td class="py-2.5 px-2 text-right font-semibold text-slate-800">$${p.price.toFixed(2)}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold ${unitProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+              ${unitProfit >= 0 ? '+' : ''}$${unitProfit.toFixed(2)}
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <button onclick="deleteInventoryProduct(${p.id})" class="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg font-bold">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // ==========================================
+    // TAB 3: PURCHASE ORDERS & DAILY PROFIT LEDGER
+    // ==========================================
+    function renderLedger() {
+      const filterDate = document.getElementById("ledgerDateFilter").value;
+      const dayOrders = orders.filter(o => o.date === filterDate);
+
+      let totalRev = 0;
+      let totalCost = 0;
+      let totalProfit = 0;
+
+      dayOrders.forEach(o => {
+        totalRev += o.revenue;
+        totalCost += o.cost;
+        totalProfit += o.profit;
+      });
+
+      document.getElementById("kpiRevenue").textContent = `$${totalRev.toFixed(2)}`;
+      document.getElementById("kpiCost").textContent = `$${totalCost.toFixed(2)}`;
+      document.getElementById("kpiProfit").textContent = `$${totalProfit.toFixed(2)}`;
+      document.getElementById("orderCountBadge").textContent = `${dayOrders.length} order${dayOrders.length === 1 ? '' : 's'}`;
+
+      const listEl = document.getElementById("ordersLedgerList");
+      if (dayOrders.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No purchase orders recorded for ${filterDate}.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = dayOrders.map(o => {
+        const itemsText = o.items.map(i => `${i.name} (×${i.qty})`).join(", ");
+        return `
+          <div class="p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-extrabold bg-slate-900 text-white px-2 py-0.5 rounded-md">${o.orderId}</span>
+                <span class="text-xs font-bold text-slate-800">${o.customer}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-extrabold text-slate-900">$${o.revenue.toFixed(2)}</span>
+                <span class="ml-1 text-[11px] font-bold text-emerald-600">(+$${o.profit.toFixed(2)})</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600">${itemsText}</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-0.5">
+              <span>🕒 ${o.time} • ${o.payment}</span>
+              <span>${o.delivery}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function saveTelegramSettings() {
+      const token = document.getElementById("tgBotToken").value.trim();
+      const chat = document.getElementById("tgChatId").value.trim();
+      localStorage.setItem("norin_tg_token", token);
+      localStorage.setItem("norin_tg_chat", chat);
+      updateTgBadge();
+      showToast("✅ Telegram alert settings saved!");
+    }
+
+    function updateTgBadge() {
+      const hasConfig = Boolean(localStorage.getItem("norin_tg_token") && localStorage.getItem("norin_tg_chat"));
+      const tag = document.getElementById("tgStatusTag");
+      if (hasConfig) {
+        tag.textContent = "Connected";
+        tag.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+      } else {
+        tag.textContent = "Not Configured";
+        tag.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600";
+      }
+    }
+
+    function renderAll() {
+      renderStorefront();
+      renderInventory();
+      renderLedger();
+    }
+
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("ledgerDateFilter").value = getTodayISO();
+      document.getElementById("tgBotToken").value = localStorage.getItem("norin_tg_token") || "";
+      document.getElementById("tgChatId").value = localStorage.getItem("norin_tg_chat") || "";
+
+      // Pre-fill Telegram user info if opened inside Telegram
+      if (tg?.initDataUnsafe?.user) {
+        const u = tg.initDataUnsafe.user;
+        const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ");
+        if (fullName) document.getElementById("custName").value = fullName;
+      }
+
+      updateTgBadge();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
